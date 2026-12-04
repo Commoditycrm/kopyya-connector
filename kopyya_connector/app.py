@@ -34,8 +34,10 @@ class ConnectorApp:
         self.busy = False
         root.title("Kopyya Connector")
         root.configure(bg=_BG)
-        root.geometry("460x420")
-        root.resizable(False, False)
+        # Sized to its contents, not a fixed height: with Windows display scaling
+        # a fixed 420px cut off the Kopyya server field at the bottom.
+        root.minsize(460, 0)
+        root.resizable(False, True)
 
         wrap = tk.Frame(root, bg=_BG, padx=28, pady=24)
         wrap.pack(fill="both", expand=True)
@@ -75,24 +77,27 @@ class ConnectorApp:
 
         self.progress = ttk.Progressbar(wrap, mode="indeterminate")
 
-        self.status = tk.Label(
-            wrap, text="", bg=_BG, fg=_MUTED, font=("Helvetica", 11),
-            wraplength=400, justify="left",
-        )
-        self.status.pack(anchor="w", fill="x")
-
         # Which Kopyya the code was minted in. Prefilled and left alone by almost
         # everyone; the one case it matters is a tester whose code came from a
         # non-prod Kopyya (e.g. test.kopyya.com) — a code only resolves against
         # the same backend that issued it, so a wrong server reads as an expired
         # code. Kept at the bottom, muted, so it's there without inviting edits.
         tk.Label(wrap, text="Kopyya server", bg=_BG, fg=_MUTED,
-                 font=("Helvetica", 9)).pack(anchor="w", pady=(16, 0))
+                 font=("Helvetica", 9)).pack(anchor="w", pady=(6, 0))
         self.backend_var = tk.StringVar(value=DEFAULT_BACKEND)
         tk.Entry(
             wrap, textvariable=self.backend_var, font=("Menlo", 10),
             bg="#1a1d23", fg=_MUTED, insertbackground=_FG, relief="flat",
         ).pack(fill="x", ipady=5, pady=(4, 0))
+
+        # Below the server field, so a long error can't push the field away.
+        self.status = tk.Label(
+            wrap, text="", bg=_BG, fg=_MUTED, font=("Helvetica", 11),
+            wraplength=400, justify="left", anchor="w",
+        )
+        self.status.pack(anchor="w", fill="x", pady=(14, 0))
+        # wrap to the real width, which grows with display scaling
+        wrap.bind("<Configure>", lambda e: self.status.configure(wraplength=max(200, e.width - 60)))
 
     # ── UI helpers (main thread only) ───────────────────────────────────────
 
