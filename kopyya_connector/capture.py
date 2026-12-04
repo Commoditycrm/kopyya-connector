@@ -50,9 +50,12 @@ def claim_code(backend_url: str, code: str) -> dict[str, Any]:
     except httpx.HTTPError as exc:
         raise CaptureError(f"Couldn't reach Kopyya: {exc}") from exc
     if resp.status_code == 404:
+        host = httpx.URL(backend_url).host
         raise CaptureError(
-            "That code isn't valid any more. Codes expire after 10 minutes and "
-            "can only be used once — generate a fresh one in Kopyya."
+            f"That code isn't valid on {host}. Codes expire after 10 minutes and "
+            "can only be used once — generate a fresh one in Kopyya. If the code "
+            "came from another Kopyya (e.g. test.kopyya.com), change the Kopyya server "
+            "field above to that address."
         )
     if resp.status_code >= 400:
         raise CaptureError(f"Kopyya rejected the code ({resp.status_code}).")
